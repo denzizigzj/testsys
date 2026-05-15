@@ -38,11 +38,11 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email, password, rememberMe = false) => {
     setAuthError(null);
     try {
       await api.get("/auth/csrf/");
-      const response = await api.post("/auth/login/", { email, password });
+      const response = await api.post("/auth/login/", { email, password, remember_me: rememberMe });
       const { access, user: userData } = response.data;
       setAccessToken(access);
       setUser(userData);

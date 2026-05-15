@@ -5,11 +5,11 @@ import re
 import urllib.error
 import urllib.request
 
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_protect
 from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from .throttles import LLMGenerationThrottle
 
 
 try:
@@ -199,8 +199,8 @@ def _llm_failure_hint(error_text: str) -> str:
 
 class QuestionGeneratorView(APIView):
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [LLMGenerationThrottle]
 
-    @method_decorator(csrf_protect)
     def post(self, request):
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -295,7 +295,7 @@ class QuestionGeneratorView(APIView):
             err = str(e)
             return Response(
                 {
-                    "detail": f"Ошибка вызова LLM: {err}.{_llm_failure_hint(err)} (model={llm_model}, url={llm_api_url})",
+                    "detail": f"Ошибка вызова LLM: {err}.{_llm_failure_hint(err)}",
                     "error": err,
                 },
                 status=status.HTTP_502_BAD_GATEWAY,

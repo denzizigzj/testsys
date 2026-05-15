@@ -14,7 +14,20 @@ class SaveDraftFromLLMSerializer(serializers.Serializer):
     topic = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     difficulty = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     time_limit_minutes = serializers.IntegerField(required=False, min_value=1, max_value=240, default=30)
+    source_text = serializers.CharField(required=False, allow_blank=True)
     questions = LLMQuestionInputSerializer(many=True)
+
+    def validate_questions(self, value):
+        for idx, q in enumerate(value):
+            if not q.get("question_text", "").strip():
+                raise serializers.ValidationError(f"Вопрос #{idx + 1}: пустой текст.")
+            opts = q.get("options", [])
+            if len(opts) != 4:
+                raise serializers.ValidationError(f"Вопрос #{idx + 1}: должно быть ровно 4 варианта.")
+            for oi, opt in enumerate(opts):
+                if not str(opt).strip():
+                    raise serializers.ValidationError(f"Вопрос #{idx + 1}: вариант {oi + 1} пуст.")
+        return value
 
 
 class PublishDraftSerializer(serializers.Serializer):

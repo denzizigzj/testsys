@@ -65,6 +65,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         password = validated_data.pop("password")
         user = User(**validated_data)
         user.set_password(password)
+        user.full_clean()
         user.save()
         return user
 
@@ -111,4 +112,4 @@ class LoginSerializer(serializers.Serializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "username", "email", "full_name", "role")
+        fields = ("id", "username", "email", "full_name", "role", "created_at")
