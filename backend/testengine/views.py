@@ -4,8 +4,6 @@ from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -43,7 +41,6 @@ class SaveDraftFromLLMView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request):
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -58,6 +55,7 @@ class SaveDraftFromLLMView(APIView):
         time_limit_minutes = int(data.get("time_limit_minutes") or 30)
         questions = data["questions"]
 
+        source_text = data.get("source_text") or ""
         with transaction.atomic():
             draft = TestDraft.objects.create(
                 teacher=request.user,
@@ -65,6 +63,7 @@ class SaveDraftFromLLMView(APIView):
                 topic=topic,
                 difficulty=difficulty,
                 time_limit_minutes=time_limit_minutes,
+                source_text_snapshot=source_text[:5000],
             )
 
             for idx, q in enumerate(questions):
@@ -91,7 +90,6 @@ class SaveDraftFromLLMView(APIView):
 class PublishDraftView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request, draft_id: int):
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -120,10 +118,31 @@ class TeacherMyTestsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        from rest_framework.pagination import PageNumberPagination
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
 
         drafts = TestDraft.objects.filter(teacher=request.user).order_by("-created_at")
+        paginator = PageNumberPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(drafts, request)
+        if page is not None:
+            items = []
+            for d in page:
+                items.append(
+                    {
+                        "id": d.id,
+                        "title": d.title,
+                        "topic": d.topic,
+                        "difficulty": d.difficulty,
+                        "status": d.status,
+                        "created_at": d.created_at,
+                        "time_limit_minutes": d.time_limit_minutes,
+                        "questions_count": d.questions.count(),
+                    }
+                )
+            return paginator.get_paginated_response(items)
+
         items = []
         for d in drafts:
             items.append(
@@ -148,6 +167,7 @@ class StudentPublishedTestsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        from rest_framework.pagination import PageNumberPagination
         if getattr(request.user, "role", None) != "student":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
 
@@ -156,6 +176,25 @@ class StudentPublishedTestsView(APIView):
             .select_related("teacher")
             .order_by("-created_at")
         )
+        paginator = PageNumberPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(tests, request)
+        if page is not None:
+            items = []
+            for t in page:
+                items.append(
+                    {
+                        "id": t.id,
+                        "title": t.title,
+                        "topic": t.topic,
+                        "difficulty": t.difficulty,
+                        "time_limit_minutes": t.time_limit_minutes,
+                        "questions_count": t.questions.count(),
+                        "teacher_username": t.teacher.username,
+                    }
+                )
+            return paginator.get_paginated_response(items)
+
         items = []
         for t in tests:
             items.append(
@@ -178,6 +217,7 @@ class StudentMyResultsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        from rest_framework.pagination import PageNumberPagination
         if getattr(request.user, "role", None) != "student":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
 
@@ -186,6 +226,28 @@ class StudentMyResultsView(APIView):
             .select_related("test")
             .order_by("-finished_at")
         )
+        paginator = PageNumberPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(qs, request)
+        if page is not None:
+            items = []
+            for a in page:
+                total = a.score_total or 0
+                correct = a.score_correct or 0
+                pct = int(round(100 * correct / total)) if total else 0
+                items.append(
+                    {
+                        "id": a.id,
+                        "test_id": a.test_id,
+                        "title": a.test.title,
+                        "finished_at": a.finished_at,
+                        "correct": correct,
+                        "total": total,
+                        "percent": pct,
+                    }
+                )
+            return paginator.get_paginated_response(items)
+
         items = []
         for a in qs:
             total = a.score_total or 0
@@ -210,7 +272,6 @@ class StudentStartAttemptView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request, test_id: int):
         if getattr(request.user, "role", None) != "student":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -248,7 +309,6 @@ class StudentSubmitAttemptView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request, attempt_id: int):
         if getattr(request.user, "role", None) != "student":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -358,7 +418,6 @@ class CreateTestView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request):
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -421,7 +480,6 @@ class AddQuestionToDraftView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request, draft_id: int):
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
@@ -469,11 +527,12 @@ class TeacherTestReportView(APIView):
         if getattr(request.user, "role", None) != "teacher":
             return Response({"detail": "Доступ запрещен."}, status=status.HTTP_403_FORBIDDEN)
 
+        from django.db.models import Count, Q
+
         test = get_object_or_404(TestDraft, id=test_id, teacher=request.user)
         attempts_qs = (
             TestAttempt.objects.filter(test=test, status=TestAttempt.STATUS_SUBMITTED)
             .select_related("student")
-            .prefetch_related("answers")
             .order_by("-finished_at")
         )
 
@@ -497,20 +556,28 @@ class TeacherTestReportView(APIView):
                 }
             )
 
-        per_question = []
         q_ordered = list(test.questions.order_by("ordering", "id"))
-        for q in q_ordered:
-            per_question.append({"question_id": q.id, "question_text": q.question_text, "wrong_count": 0, "answered_count": 0})
+        q_ids = [q.id for q in q_ordered]
 
-        q_index = {row["question_id"]: i for i, row in enumerate(per_question)}
-        for att in attempts_qs:
-            for ans in att.answers.all():
-                i = q_index.get(ans.question_id)
-                if i is None:
-                    continue
-                per_question[i]["answered_count"] += 1
-                if not ans.is_correct:
-                    per_question[i]["wrong_count"] += 1
+        answer_stats = (
+            TestAnswer.objects.filter(attempt__test=test, attempt__status=TestAttempt.STATUS_SUBMITTED, question_id__in=q_ids)
+            .values("question_id")
+            .annotate(
+                answered_count=Count("id"),
+                wrong_count=Count("id", filter=Q(is_correct=False)),
+            )
+        )
+        stats_by_qid = {row["question_id"]: row for row in answer_stats}
+
+        per_question = []
+        for q in q_ordered:
+            s = stats_by_qid.get(q.id, {})
+            per_question.append({
+                "question_id": q.id,
+                "question_text": q.question_text,
+                "wrong_count": s.get("wrong_count", 0) or 0,
+                "answered_count": s.get("answered_count", 0) or 0,
+            })
 
         n = len(attempts_out)
         avg_percent = int(round(sum(a["percent"] for a in attempts_out) / n)) if n else 0

@@ -1,6 +1,7 @@
 from django.core.cache import cache
+from datetime import timedelta
 from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,7 +22,6 @@ class CSRFTokenView(APIView):
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
-    @method_decorator(csrf_protect)
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
@@ -33,7 +33,6 @@ class RegisterView(APIView):
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
 
-    @method_decorator(csrf_protect)
     def post(self, request):
         ip = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or request.META.get(
             "REMOTE_ADDR", "unknown"
@@ -59,6 +58,10 @@ class LoginView(APIView):
         access_token = str(refresh.access_token)
         refresh_token = str(refresh)
 
+        remember_me = request.data.get("remember_me", False)
+        if remember_me:
+            refresh.set_exp(lifetime=timedelta(days=30))
+
         response = Response(
             {
                 "access": access_token,
@@ -72,7 +75,7 @@ class LoginView(APIView):
             httponly=True,
             secure=False,
             samesite="Lax",
-            max_age=7 * 24 * 60 * 60,
+            max_age=30 * 24 * 60 * 60 if remember_me else 7 * 24 * 60 * 60,
         )
         return response
 
@@ -80,7 +83,6 @@ class LoginView(APIView):
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @method_decorator(csrf_protect)
     def post(self, request):
         refresh_token = request.COOKIES.get("refresh_token")
         if refresh_token:
@@ -98,7 +100,6 @@ class LogoutView(APIView):
 class CustomTokenRefreshView(TokenRefreshView):
     permission_classes = [permissions.AllowAny]
 
-    @method_decorator(csrf_protect)
     def post(self, request, *args, **kwargs):
         refresh_token = request.COOKIES.get("refresh_token")
         if not refresh_token:

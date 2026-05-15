@@ -634,7 +634,7 @@ const TeacherDashboard = () => {
                 <div className="profile-username">{username || "Пользователь"}</div>
                 <div className="profile-email">{user?.email}</div>
                 <span className="badge badge-role-teacher">Преподаватель</span>
-                <div className="profile-member-since">В системе с: Март 2025</div>
+                <div className="profile-member-since">В системе с: {user?.created_at ? new Date(user.created_at).toLocaleDateString("ru-RU", { year: "numeric", month: "long" }) : "—"}</div>
               </div>
             </div>
 
@@ -655,7 +655,7 @@ const TeacherDashboard = () => {
               </div>
               <div className="profile-field">
                 <label>Дата регистрации</label>
-                <div className="profile-field-value">Март 2025</div>
+                <div className="profile-field-value">{user?.created_at ? new Date(user.created_at).toLocaleDateString("ru-RU", { year: "numeric", month: "long", day: "numeric" }) : "—"}</div>
               </div>
 
               <button

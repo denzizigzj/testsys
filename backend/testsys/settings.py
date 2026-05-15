@@ -119,13 +119,28 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+DEFAULT_TIME_LIMIT_MINUTES = 30
+MAX_QUESTIONS_PER_TEST = 30
+MAX_TIME_LIMIT_MINUTES = 240
+SOURCE_TEXT_LIMIT_LOCAL = 8000
+SOURCE_TEXT_LIMIT_REMOTE = 18000
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
-        "rest_framework.permissions.AllowAny",
+        "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "user": "100/min",
+        "llm_generation": "5/min",
+    },
 }
 
 from rest_framework.settings import api_settings  # noqa: E402
