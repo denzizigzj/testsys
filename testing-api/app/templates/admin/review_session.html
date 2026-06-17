@@ -1,0 +1,106 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Проверка сессии #{{ session.id }} — AuditTest{% endblock %}
+
+{% block admin_content %}
+
+<div class="page-header">
+
+  <div>
+
+    <h1>Проверка сессии #{{ session.id }}</h1>
+
+    <p>{{ session.employee.fio }} · {{ session.test.title }}</p>
+
+  </div>
+
+  <a href="{{ base_url }}/test/{{ session.access_token }}" target="_blank" class="btn btn-secondary">Ссылка на сессию</a>
+
+</div>
+
+
+
+<form method="post" action="/admin/review/{{ session.id }}">
+
+  {% for a in manual_answers %}
+
+  <div class="card question-review question-text">
+
+    <strong>{{ a.question.text }}</strong>
+
+    {% if a.question.type.value == 'text_input' %}
+
+    <div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px">
+
+      <div style="font-size:.85rem;color:var(--muted)">Ответ сотрудника:</div>
+
+      <div style="margin-top:6px">{{ a.text_answer }}</div>
+
+    </div>
+
+    <div class="answer-correct" style="margin-bottom:12px">
+
+      ✅ Эталон: {{ a.question.reference_answer or '—' }}
+
+    </div>
+
+    {% else %}
+
+    <div style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px">
+
+      <div style="font-size:.85rem;color:var(--muted)">Загруженный файл:</div>
+
+      <div style="margin-top:6px">
+
+        <a href="/api/v1/tests/files/{{ session.access_token }}/{{ a.question_id }}" target="_blank">{{ a.file_name or 'Скачать' }}</a>
+
+      </div>
+
+    </div>
+
+    {% endif %}
+
+    <div style="display:flex;gap:12px">
+
+      <label><input type="radio" name="answer_{{ a.id }}" value="1" required /> ✅ Зачесть</label>
+
+      <label><input type="radio" name="answer_{{ a.id }}" value="0" required /> ❌ Не зачесть</label>
+
+    </div>
+
+  </div>
+
+  {% endfor %}
+
+
+
+  {% if choice_answers %}
+
+  <div class="card">
+
+    <h3 style="margin-top:0">Автоматически проверенные вопросы</h3>
+
+    {% for a in choice_answers %}
+
+    <div style="margin-bottom:10px">
+
+      {{ a.question.text }} —
+
+      {% if a.is_correct %}<span class="badge badge-pass">Верно</span>{% else %}<span class="badge badge-fail">Неверно</span>{% endif %}
+
+    </div>
+
+    {% endfor %}
+
+  </div>
+
+  {% endif %}
+
+
+
+  <button type="submit" class="btn btn-primary">Сохранить проверку и выставить балл</button>
+
+</form>
+
+{% endblock %}
+

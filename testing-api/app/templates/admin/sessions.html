@@ -1,0 +1,26 @@
+{% extends "admin/layout.html" %}
+{% block title %}Сессии — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header"><div><h1>Сессии аудита</h1><p>Все назначения и результаты</p></div></div>
+{% if request.query_params.get('msg') == 'reviewed' %}
+<div class="alert alert-success">Проверка завершена. Итоговый балл: {{ request.query_params.get('score') }}%</div>
+{% endif %}
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Сотрудник</th><th>Тест</th><th>Статус</th><th>Балл</th><th>Ссылка</th><th></th></tr></thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.employee.fio }}<br><small>{{ s.employee.telegram_id }}</small></td>
+        <td><a href="/admin/tests/{{ s.test.id }}">{{ s.test.title }}</a></td>
+        <td><span class="badge badge-{{ s.status.value }}">{{ status_label(s.status.value) }}</span></td>
+        <td>{% if s.result %}<span class="badge {% if s.result.passed %}badge-pass{% else %}badge-fail{% endif %}">{{ s.result.score }}%</span>{% else %}—{% endif %}</td>
+        <td><a href="{{ base_url }}/test/{{ s.access_token }}" target="_blank">Открыть</a></td>
+        <td>{% if s.status.value == 'pending_review' %}<a href="/admin/review/{{ s.id }}" class="btn btn-sm btn-primary">Проверить</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

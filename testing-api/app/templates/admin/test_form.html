@@ -1,0 +1,182 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Создать тест — AuditTest{% endblock %}
+
+{% block admin_content %}
+
+<div class="page-header">
+
+  <div><h1>➕ Создать тест</h1><p>Выбор варианта — автопроверка. Свободный ответ и файлы — проверяет администратор.</p></div>
+
+</div>
+
+<form method="post" id="test-form">
+
+  <div class="card">
+
+    <div class="form-row">
+
+      <div class="form-group"><label>Название *</label><input name="title" required placeholder="Проверка знаний по ..." /></div>
+
+      <div class="form-group"><label>Лимит (мин)</label><input name="time_limit_minutes" type="number" value="30" min="5" max="180" /></div>
+
+    </div>
+
+    <div class="form-group"><label>Описание</label><textarea name="description" rows="2"></textarea></div>
+
+  </div>
+
+  <div class="page-header" style="margin-bottom:12px">
+
+    <h2 style="margin:0;font-size:1.2rem">Вопросы</h2>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+      <button type="button" class="btn btn-secondary" onclick="addQuestion('single_choice')">+ С вариантами</button>
+
+      <button type="button" class="btn btn-secondary" onclick="addQuestion('text_input')">+ Свободный ответ</button>
+
+      <button type="button" class="btn btn-secondary" onclick="addQuestion('file_upload')">+ Загрузка файла</button>
+
+    </div>
+
+  </div>
+
+  <div id="questions"></div>
+
+  <input type="hidden" name="questions_json" id="questions_json" />
+
+  <button type="submit" class="btn btn-primary">Сохранить тест</button>
+
+</form>
+
+<script>
+
+let qIndex = 0;
+
+
+
+function addQuestion(type) {
+
+  const id = qIndex++;
+
+  const block = document.createElement('div');
+
+  block.className = 'card question-block';
+
+  block.dataset.qid = id;
+
+  block.dataset.qtype = type;
+
+  const labels = {
+
+    text_input: 'Свободный ответ (ручная проверка)',
+
+    file_upload: 'Практическое задание — загрузка файла',
+
+    single_choice: 'Выбор варианта',
+
+  };
+
+  block.innerHTML = `
+
+    <h4>${labels[type] || type}
+
+      <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.question-block').remove()">Удалить</button>
+
+    </h4>
+
+    <div class="form-group"><input type="text" class="q-text" placeholder="Текст вопроса" required /></div>
+
+    <div class="q-body"></div>`;
+
+  document.getElementById('questions').appendChild(block);
+
+  const body = block.querySelector('.q-body');
+
+  if (type === 'text_input') {
+
+    body.innerHTML = `<div class="form-group"><label>Эталонный ответ (для админа при проверке)</label>
+
+      <textarea class="q-reference" rows="2" placeholder="Пример правильного ответа" required></textarea></div>`;
+
+  } else if (type === 'file_upload') {
+
+    body.innerHTML = `<p style="color:var(--muted);font-size:.9rem">Сотрудник загрузит код, скриншот или документ. Проверка вручную.</p>`;
+
+  } else {
+
+    body.innerHTML = `<div class="options"></div>
+
+      <button type="button" class="btn btn-secondary btn-sm" onclick="addOption(${id})">+ Вариант</button>`;
+
+    for (let i = 0; i < 4; i++) addOption(id);
+
+  }
+
+}
+
+
+
+function addOption(qid) {
+
+  const block = document.querySelector(`.question-block[data-qid="${qid}"] .options`);
+
+  const row = document.createElement('div');
+
+  row.className = 'option-row';
+
+  row.innerHTML = `<input type="radio" name="correct_${qid}" title="Правильный" />
+
+    <input type="text" class="opt-text" placeholder="Вариант" required />
+
+    <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>`;
+
+  block.appendChild(row);
+
+}
+
+
+
+document.getElementById('test-form').addEventListener('submit', (e) => {
+
+  const questions = [];
+
+  document.querySelectorAll('.question-block').forEach((block) => {
+
+    const type = block.dataset.qtype;
+
+    const item = { text: block.querySelector('.q-text').value.trim(), type };
+
+    if (type === 'text_input') {
+
+      item.reference_answer = block.querySelector('.q-reference').value.trim();
+
+    } else if (type !== 'file_upload') {
+
+      item.options = [...block.querySelectorAll('.option-row')].map((row) => ({
+
+        text: row.querySelector('.opt-text').value.trim(),
+
+        is_correct: row.querySelector('input[type=radio]').checked,
+
+      })).filter((o) => o.text);
+
+    }
+
+    questions.push(item);
+
+  });
+
+  document.getElementById('questions_json').value = JSON.stringify(questions);
+
+});
+
+
+
+addQuestion('single_choice');
+
+</script>
+
+{% endblock %}
+

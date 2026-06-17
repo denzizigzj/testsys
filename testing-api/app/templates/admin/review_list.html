@@ -1,0 +1,27 @@
+{% extends "admin/layout.html" %}
+{% block title %}Проверка ответов — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+  <div><h1>Проверка ответов</h1><p>Тесты со свободным вводом — проверка администратором</p></div>
+</div>
+<div class="card">
+  {% if sessions %}
+  <table>
+    <thead><tr><th>ID</th><th>Сотрудник</th><th>Тест</th><th>Дата</th><th></th></tr></thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.employee.fio }}</td>
+        <td><a href="/admin/tests/{{ s.test.id }}">{{ s.test.title }}</a></td>
+        <td>{{ s.finished_at.strftime('%d.%m.%Y %H:%M') if s.finished_at else '—' }}</td>
+        <td><a href="/admin/review/{{ s.id }}" class="btn btn-primary btn-sm">Проверить ответы</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center;padding:32px;color:var(--muted)">Нет сессий, ожидающих проверки</p>
+  {% endif %}
+</div>
+{% endblock %}

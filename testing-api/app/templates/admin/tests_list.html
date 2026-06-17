@@ -1,0 +1,38 @@
+{% extends "admin/layout.html" %}
+{% block title %}Тесты — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+  <div><h1>Тесты</h1><p>Откройте тест — увидите вопросы, правильные и неверные ответы</p></div>
+  <a href="/admin/tests/new" class="btn btn-primary">➕ Создать тест</a>
+</div>
+{% if request.query_params.get('msg') == 'created' %}<div class="alert alert-success">Тест успешно создан</div>{% endif %}
+{% if request.query_params.get('msg') == 'deleted' %}<div class="alert alert-success">Тест удалён</div>{% endif %}
+<div class="card">
+  {% if tests %}
+  <table>
+    <thead><tr><th>ID</th><th>Название</th><th>Тип</th><th>Лимит</th><th></th></tr></thead>
+    <tbody>
+      {% for t in tests %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td><strong>{{ t.title }}</strong><br><small style="color:var(--muted)">{{ t.description or '' }}</small></td>
+        <td>
+          {% set mode = get_test_mode(t) %}
+          {% if mode == 'manual' %}<span class="badge badge-progress">Ручная проверка</span>
+          {% elif mode == 'mixed' %}<span class="badge badge-created">Смешанный</span>
+          {% else %}<span class="badge badge-finished">Авто</span>{% endif %}
+        </td>
+        <td>{{ t.time_limit_minutes }} мин</td>
+        <td>
+          <a href="/admin/tests/{{ t.id }}" class="btn btn-primary btn-sm">Открыть тест</a>
+          <a href="/admin/assign?test_id={{ t.id }}" class="btn btn-secondary btn-sm">Назначить</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center;padding:32px"><a href="/admin/tests/new" class="btn btn-primary">Создать первый тест</a></p>
+  {% endif %}
+</div>
+{% endblock %}

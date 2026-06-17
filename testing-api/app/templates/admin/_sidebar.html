@@ -1,0 +1,88 @@
+<aside class="sidebar">
+
+  <div class="sidebar-brand">
+
+    AuditTest
+
+    <small>{{ admin_role_label if admin_role_label is defined else 'Панель' }}</small>
+
+  </div>
+
+  <nav>
+
+    {% if can is defined and can('dashboard.view') %}
+
+    <a href="/admin" class="nav-link {% if active == 'dashboard' %}active{% endif %}">📊 Обзор</a>
+
+    {% endif %}
+
+    {% if can is defined and can('tests.view') %}
+
+    <a href="/admin/tests" class="nav-link {% if active == 'tests' %}active{% endif %}">📝 Тесты</a>
+
+    {% endif %}
+
+    {% if can is defined and can('tests.create') %}
+
+    <a href="/admin/tests/new" class="nav-link nav-link-accent {% if active == 'test_new' %}active{% endif %}">➕ Создать тест</a>
+
+    {% endif %}
+
+    {% if can is defined and can('assign.single') %}
+
+    <a href="/admin/assign" class="nav-link {% if active == 'assign' %}active{% endif %}">📤 Назначить</a>
+
+    {% endif %}
+
+    {% if can is defined and can('assign.group') %}
+
+    <a href="/admin/assign-group" class="nav-link {% if active == 'assign_group' %}active{% endif %}">👥 Групповое назначение</a>
+
+    {% endif %}
+
+    {% if can is defined and can('sessions.view') %}
+
+    <a href="/admin/sessions" class="nav-link {% if active == 'sessions' %}active{% endif %}">📋 Сессии</a>
+
+    {% endif %}
+
+    {% if can is defined and can('review') %}
+
+    <a href="/admin/review" class="nav-link {% if active == 'review' %}active{% endif %}">✅ Проверка ответов</a>
+
+    {% endif %}
+
+    {% if can is defined and can('employees.view') %}
+
+    <a href="/admin/employees" class="nav-link {% if active == 'employees' %}active{% endif %}">👤 Сотрудники</a>
+
+    {% endif %}
+
+    {% if can is defined and can('org.manage') %}
+
+    <a href="/admin/org" class="nav-link {% if active == 'org' %}active{% endif %}">🏢 Организация</a>
+
+    {% endif %}
+
+    {% if can is defined and can('export') %}
+
+    <a href="/admin/export/sessions?format=xlsx" class="nav-link">📥 Экспорт Excel</a>
+
+    <a href="/admin/export/sessions?format=pdf" class="nav-link">📄 Экспорт PDF</a>
+
+    {% endif %}
+
+    {% if can is defined and can('settings') %}
+
+    <a href="/admin/settings" class="nav-link {% if active == 'settings' %}active{% endif %}">⚙️ Сертификаты</a>
+
+    <a href="/admin/users" class="nav-link {% if active == 'users' %}active{% endif %}">🔐 Пользователи</a>
+
+    {% endif %}
+
+    <a href="/admin/logout" class="nav-link" style="margin-top:24px">🚪 Выйти</a>
+
+  </nav>
+
+</aside>
+

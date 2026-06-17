@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}Прохождение теста — AuditTest{% endblock %}
+
+{% block body %}
+
+<div class="test-page">
+
+  <div id="loading" style="text-align:center;padding:60px;color:var(--muted)">Загрузка теста...</div>
+
+  <div id="app" style="display:none">
+
+    <div class="test-hero">
+
+      <div style="font-size:.85rem;color:var(--muted);margin-bottom:8px">AuditTest</div>
+
+      <h1 id="title"></h1>
+
+      <p id="meta" style="color:var(--muted)"></p>
+
+      <p id="deadline" style="color:#b45309;display:none"></p>
+
+      <div class="progress-bar"><div class="progress-bar-fill" id="progress" style="width:0%"></div></div>
+
+    </div>
+
+    <form id="test-form">
+
+      <div id="questions"></div>
+
+      <button type="submit" class="btn btn-primary" id="submit-btn" style="width:100%;padding:14px;margin-top:8px">
+
+        Завершить тест
+
+      </button>
+
+    </form>
+
+    <div id="result" class="card result-card" style="display:none"></div>
+
+  </div>
+
+  <div id="error" class="alert alert-error" style="display:none"></div>
+
+</div>
+
+<script>
+
+const ACCESS_TOKEN = "{{ access_token }}";
+
+const API_BASE = "/api/v1/tests";
+
+let totalQ = 0;
+
+const questionMeta = {};
+
+const uploadedFiles = {};
+
+
+
+function escapeHtml(t) { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+
+
+
+function updateProgress() {
+
+  let answered = 0;
+
+  Object.keys(questionMeta).forEach((qid) => {
+
+    const meta = questionMeta[qid];
+
+    if (meta.type === "text_input") {
+
+      if (document.getElementById(`text_${qid}`).value.trim()) answered++;
+
+    } else if (meta.type === "file_upload") {
+
+      if (uploadedFiles[qid]) answered++;
+
+    } else if (document.querySelector(`.option-card.selected[data-q="${qid}"]`)) {
+
+      answered++;
+
+    }
+
+  });
+
+  document.getElementById("progress").style.width = totalQ ? `${(answered/totalQ)*100}%` : "0%";
+
+}
+
+
+
+async function uploadFile(qid, file) {
+
+  const fd = new FormData();
+
+  fd.append("file", file);
+
+  const res = await fetch(`${API_BASE}/${ACCESS_TOKEN}/upload/${qid}`, { method: "POST", body: fd });
+
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Ошибка загрузки");
+
+  uploadedFiles[qid] = (await res.json()).file_name;
+
+  document.getElementById(`file_status_${qid}`).textContent = `✅ ${uploadedFiles[qid]}`;
+
+  updateProgress();
+
+}
+
+
+
+async function loadTest() {
+
+  try {
+
+    const res = await fetch(`${API_BASE}/${ACCESS_TOKEN}`);
+
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `Ошибка ${res.status}`);
+
+    renderTest(await res.json());
+
+  } catch (e) {
+
+    document.getElementById("loading").style.display = "none";
+
+    const el = document.getElementById("error");
+
+    el.style.display = "block";
+
+    el.textContent = e.message;
+
+  }
+
+}
+
+
+
+function renderTest(data) {
+
+  document.getElementById("loading").style.display = "none";
+
+  document.getElementById("app").style.display = "block";
+
+  document.getElementById("title").textContent = data.title;
+
+  document.getElementById("meta").textContent =
+
+    `⏱ ${data.time_limit_minutes} мин · 📝 ${data.questions.length} вопросов`;
+
+  if (data.deadline_at) {
+
+    const dl = document.getElementById("deadline");
+
+    dl.style.display = "block";
+
+    dl.textContent = `📅 Дедлайн: ${new Date(data.deadline_at).toLocaleString("ru-RU")}`;
+
+  }
+
+  totalQ = data.questions.length;
+
+  const container = document.getElementById("questions");
+
+
+
+  data.questions.forEach((q, idx) => {
+
+    questionMeta[q.id] = { type: q.type };
+
+    const card = document.createElement("div");
+
+    card.className = "card";
+
+    card.style.marginBottom = "16px";
+
+    card.innerHTML = `<h3 style="margin:0 0 14px;font-size:1rem">${idx+1}. ${escapeHtml(q.text)}</h3>`;
+
+
+
+    if (q.type === "text_input") {
+
+      const ta = document.createElement("textarea");
+
+      ta.id = `text_${q.id}`;
+
+      ta.rows = 4;
+
+      ta.placeholder = "Введите развёрнутый ответ...";
+
+      ta.style.cssText = "width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;font-family:inherit";
+
+      ta.addEventListener("input", updateProgress);
+
+      card.appendChild(ta);
+
+    } else if (q.type === "file_upload") {
+
+      const wrap = document.createElement("div");
+
+      wrap.innerHTML = `<input type="file" id="file_${q.id}" accept=".png,.jpg,.jpeg,.pdf,.txt,.py,.zip" />
+
+        <div id="file_status_${q.id}" style="margin-top:8px;color:var(--muted);font-size:.9rem"></div>`;
+
+      card.appendChild(wrap);
+
+      wrap.querySelector("input").addEventListener("change", async (e) => {
+
+        const f = e.target.files[0];
+
+        if (!f) return;
+
+        try { await uploadFile(q.id, f); } catch (err) { alert(err.message); }
+
+      });
+
+    } else {
+
+      const opts = document.createElement("div");
+
+      q.options.forEach(opt => {
+
+        const div = document.createElement("div");
+
+        div.className = "option-card";
+
+        div.dataset.q = q.id;
+
+        div.dataset.opt = opt.id;
+
+        div.innerHTML = `<span>${escapeHtml(opt.text)}</span>`;
+
+        div.addEventListener("click", () => {
+
+          opts.querySelectorAll(".option-card").forEach(c => c.classList.remove("selected"));
+
+          div.classList.add("selected");
+
+          updateProgress();
+
+        });
+
+        opts.appendChild(div);
+
+      });
+
+      card.appendChild(opts);
+
+    }
+
+    container.appendChild(card);
+
+  });
+
+}
+
+
+
+document.getElementById("test-form").addEventListener("submit", async (e) => {
+
+  e.preventDefault();
+
+  const btn = document.getElementById("submit-btn");
+
+  btn.disabled = true;
+
+  const answers = [];
+
+
+
+  Object.keys(questionMeta).forEach((qid) => {
+
+    const meta = questionMeta[qid];
+
+    if (meta.type === "text_input") {
+
+      const text = document.getElementById(`text_${qid}`).value.trim();
+
+      if (text) answers.push({ question_id: +qid, text_answer: text });
+
+    } else if (meta.type === "file_upload") {
+
+      if (uploadedFiles[qid]) answers.push({ question_id: +qid });
+
+    } else {
+
+      const sel = document.querySelector(`.option-card.selected[data-q="${qid}"]`);
+
+      if (sel) answers.push({ question_id: +qid, selected_option_id: +sel.dataset.opt });
+
+    }
+
+  });
+
+
+
+  if (answers.length < totalQ) {
+
+    alert(`Ответьте на все вопросы (${answers.length}/${totalQ})`);
+
+    btn.disabled = false;
+
+    return;
+
+  }
+
+
+
+  try {
+
+    const res = await fetch(`${API_BASE}/${ACCESS_TOKEN}/submit`, {
+
+      method: "POST",
+
+      headers: { "Content-Type": "application/json" },
+
+      body: JSON.stringify({ answers }),
+
+    });
+
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Ошибка");
+
+    const r = await res.json();
+
+    document.getElementById("test-form").style.display = "none";
+
+    document.getElementById("progress").parentElement.style.display = "none";
+
+    const el = document.getElementById("result");
+
+    el.style.display = "block";
+
+    if (r.pending_review) {
+
+      el.innerHTML = `
+
+        <div style="font-size:3rem">⏳</div>
+
+        <h2>Отправлено на проверку</h2>
+
+        <p style="color:var(--muted)">${escapeHtml(r.message || "Администратор проверит ответы")}</p>`;
+
+    } else {
+
+      let extra = "";
+
+      if (r.result_url) extra += `<p><a href="${r.result_url}" class="btn btn-secondary">📋 Разбор ошибок</a></p>`;
+
+      if (r.certificate_url) extra += `<p><a href="${r.certificate_url}" class="btn btn-primary" target="_blank">📜 Скачать сертификат</a></p>`;
+
+      el.innerHTML = `
+
+        <div style="font-size:3rem">${r.passed ? "🎉" : "📋"}</div>
+
+        <h2>${r.passed ? "Тест сдан!" : "Тест не сдан"}</h2>
+
+        <div class="result-score">${r.score}%</div>${extra}`;
+
+    }
+
+  } catch (err) {
+
+    btn.disabled = false;
+
+    alert(err.message);
+
+  }
+
+});
+
+loadTest();
+
+</script>
+
+{% endblock %}
+

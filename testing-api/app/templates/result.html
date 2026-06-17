@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Результат теста — AuditTest{% endblock %}
+
+{% block body %}
+
+<div class="test-page">
+
+  <div class="test-hero">
+
+    <h1>Результаты теста</h1>
+
+    <div class="result-score">{{ result.score }}%</div>
+
+    <p>{{ '✅ Тест сдан' if result.passed else '❌ Тест не сдан' }}</p>
+
+    {% if result.passed and result.certificate_url %}
+
+    <p><a href="{{ result.certificate_url }}" class="btn btn-primary" target="_blank">📜 Скачать сертификат</a></p>
+
+    {% endif %}
+
+  </div>
+
+
+
+  <div class="card">
+
+    <h3>Разбор ответов</h3>
+
+    {% for a in result.answers %}
+
+    <div class="question-review {% if a.is_correct %}answer-correct{% else %}answer-wrong{% endif %}" style="margin-bottom:16px;padding:12px;border-radius:8px">
+
+      <strong>{{ a.question_text }}</strong>
+
+      <div style="font-size:.85rem;color:var(--muted);margin:6px 0">{{ question_type_label(a.question_type) }}</div>
+
+      {% if a.question_type in ['single_choice', 'multi_choice'] %}
+
+      <div>Ваш ответ: {{ a.selected_option_text or '—' }}</div>
+
+      {% if not a.is_correct %}<div>Правильно: {{ a.correct_option_text or '—' }}</div>{% endif %}
+
+      {% elif a.question_type == 'text_input' %}
+
+      <div>{{ a.text_answer or '—' }}</div>
+
+      {% elif a.question_type == 'file_upload' %}
+
+      <div>Файл: {% if a.file_url %}<a href="{{ a.file_url }}" target="_blank">{{ a.file_name }}</a>{% else %}—{% endif %}</div>
+
+      {% endif %}
+
+      <div style="margin-top:6px">{% if a.is_correct %}✅ Верно{% else %}❌ Неверно{% endif %}</div>
+
+    </div>
+
+    {% endfor %}
+
+  </div>
+
+</div>
+
+{% endblock %}
+
