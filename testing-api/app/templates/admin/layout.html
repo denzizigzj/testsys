@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="admin-layout">
+  {% include "admin/_sidebar.html" %}
+  <div class="main-content">
+    {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

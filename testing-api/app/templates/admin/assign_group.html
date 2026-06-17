@@ -1,0 +1,90 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Групповое назначение — AuditTest{% endblock %}
+
+{% block admin_content %}
+
+<div class="page-header">
+
+  <div><h1>Групповое назначение</h1><p>Назначить тест отделу, роли или комбинации</p></div>
+
+</div>
+
+
+
+{% if request.query_params.get('msg') == 'created' %}
+
+<div class="alert alert-success">Создано сессий: {{ request.query_params.get('count') }} (назначение #{{ request.query_params.get('id') }})</div>
+
+{% endif %}
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+
+
+<div class="card">
+
+  <form method="post">
+
+    <div class="form-group">
+
+      <label>Тест *</label>
+
+      <select name="test_id" required>
+
+        {% for t in tests %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}
+
+      </select>
+
+    </div>
+
+    <div class="form-row">
+
+      <div class="form-group">
+
+        <label>Отдел</label>
+
+        <select name="department_id">
+
+          <option value="">— любой —</option>
+
+          {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+
+        </select>
+
+      </div>
+
+      <div class="form-group">
+
+        <label>Роль</label>
+
+        <select name="role_id">
+
+          <option value="">— любая —</option>
+
+          {% for r in roles %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <div class="form-group">
+
+      <label>Дедлайн</label>
+
+      <input type="datetime-local" name="deadline_at" />
+
+      <small style="color:var(--muted)">Напоминания: за 3 дня, за 1 день и при просрочке (Telegram + email)</small>
+
+    </div>
+
+    <button type="submit" class="btn btn-primary">Назначить группе</button>
+
+  </form>
+
+</div>
+
+{% endblock %}
+

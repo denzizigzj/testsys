@@ -1,0 +1,104 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Пользователи — AuditTest{% endblock %}
+
+{% block admin_content %}
+
+<div class="page-header"><h1>Пользователи админки</h1><p>Роли: Админ, HR, Руководитель отдела, Аудитор</p></div>
+
+{% if request.query_params.get('msg') == 'created' %}<div class="alert alert-success">Пользователь создан</div>{% endif %}
+
+{% if request.query_params.get('error') == 'exists' %}<div class="alert alert-error">Имя уже занято</div>{% endif %}
+
+
+
+<div class="card">
+
+  <h3>Новый пользователь</h3>
+
+  <form method="post">
+
+    <div class="form-row">
+
+      <div class="form-group"><label>Логин</label><input name="username" required /></div>
+
+      <div class="form-group"><label>Пароль</label><input name="password" type="password" required /></div>
+
+    </div>
+
+    <div class="form-row">
+
+      <div class="form-group">
+
+        <label>Роль</label>
+
+        <select name="role" required>
+
+          <option value="admin">Администратор</option>
+
+          <option value="hr">HR</option>
+
+          <option value="department_head">Руководитель отдела</option>
+
+          <option value="auditor">Аудитор</option>
+
+        </select>
+
+      </div>
+
+      <div class="form-group">
+
+        <label>Отдел (для руководителя)</label>
+
+        <select name="department_id">
+
+          <option value="">—</option>
+
+          {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <button type="submit" class="btn btn-primary">Создать</button>
+
+  </form>
+
+</div>
+
+
+
+<div class="card">
+
+  <table>
+
+    <thead><tr><th>Логин</th><th>Роль</th><th>Отдел</th><th>Активен</th></tr></thead>
+
+    <tbody>
+
+      {% for u in users %}
+
+      <tr>
+
+        <td>{{ u.username }}</td>
+
+        <td>{{ role_labels(u.role) }}</td>
+
+        <td>{{ u.department.name if u.department else '—' }}</td>
+
+        <td>{{ 'Да' if u.is_active else 'Нет' }}</td>
+
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+</div>
+
+{% endblock %}
+

@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% block title %}Сотрудники — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header"><div><h1>Сотрудники</h1><p>Участники аудитов и аттестаций</p></div></div>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>ФИО</th><th>Telegram</th><th>Подразделение</th></tr></thead>
+    <tbody>
+      {% for e in employees %}
+      <tr>
+        <td>{{ e.id }}</td>
+        <td>{{ e.fio }}</td>
+        <td>{{ e.telegram_id }}</td>
+        <td>{{ e.department or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

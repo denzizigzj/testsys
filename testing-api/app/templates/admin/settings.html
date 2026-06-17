@@ -1,0 +1,58 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Настройки сертификатов — AuditTest{% endblock %}
+
+{% block admin_content %}
+
+<div class="page-header">
+
+  <div><h1>Настройки сертификатов</h1><p>Логотип и подпись компании для PDF</p></div>
+
+</div>
+
+{% if request.query_params.get('msg') == 'saved' %}<div class="alert alert-success">Сохранено</div>{% endif %}
+
+<div class="card">
+
+  <form method="post" enctype="multipart/form-data">
+
+    <div class="form-group">
+
+      <label>Название компании</label>
+
+      <input name="company_name" value="{{ org.company_name }}" required />
+
+    </div>
+
+    <div class="form-row">
+
+      <div class="form-group">
+
+        <label>Логотип (PNG/JPG)</label>
+
+        <input type="file" name="logo" accept="image/*" />
+
+        {% if org.logo_path %}<small>Текущий: {{ org.logo_path }}</small>{% endif %}
+
+      </div>
+
+      <div class="form-group">
+
+        <label>Подпись (PNG/JPG)</label>
+
+        <input type="file" name="signature" accept="image/*" />
+
+        {% if org.signature_path %}<small>Текущий: {{ org.signature_path }}</small>{% endif %}
+
+      </div>
+
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+
+  </form>
+
+</div>
+
+{% endblock %}
+

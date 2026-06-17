@@ -1,0 +1,77 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ test.title }} — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+  <div>
+    <h1>{{ test.title }}</h1>
+    <p>{{ test.description or 'Без описания' }} · {{ test.time_limit_minutes }} мин</p>
+    <span class="badge badge-created">{{ test_mode_label }}</span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <form method="post" action="/admin/tests/{{ test.id }}/preview" style="display:inline">
+      <button type="submit" class="btn btn-secondary">👁 Предпросмотр</button>
+    </form>
+    <a href="/admin/assign?test_id={{ test.id }}" class="btn btn-primary">📤 Назначить</a>
+    <form method="post" action="/admin/tests/{{ test.id }}/delete" onsubmit="return confirm('Удалить тест?')">
+      <button type="submit" class="btn btn-danger">Удалить</button>
+    </form>
+  </div>
+</div>
+
+{% if preview_token %}
+<div class="alert alert-success">
+  <strong>Демо-ссылка создана.</strong> Откройте тест как сотрудник:
+</div>
+<div class="link-box">{{ base_url }}/test/{{ preview_token }}</div>
+<p style="margin-top:10px">
+  <a href="{{ base_url }}/test/{{ preview_token }}" target="_blank" class="btn btn-primary">Открыть тест</a>
+</p>
+{% endif %}
+
+<div class="card">
+  <h3 style="margin-top:0">Вопросы и правильные ответы</h3>
+  {% for q in test.questions|sort(attribute='id') %}
+  <div class="question-review {% if q.type.value == 'text_input' %}question-text{% endif %}">
+    <div class="question-review-head">
+      <strong>{{ loop.index }}. {{ q.text }}</strong>
+      <span class="badge badge-created">{{ question_type_label(q.type.value) }}</span>
+    </div>
+    {% if q.type.value == 'text_input' %}
+    <div class="answer-correct" style="margin-top:10px">
+      ✅ <strong>Эталонный ответ:</strong> {{ q.reference_answer or '—' }}
+    </div>
+    <p style="color:var(--muted);font-size:.85rem;margin:8px 0 0">Проверяется администратором вручную</p>
+    {% else %}
+    <ul class="answers-list">
+      {% for o in q.answer_options|sort(attribute='id') %}
+      <li class="{% if o.is_correct %}answer-correct{% else %}answer-wrong{% endif %}">
+        {% if o.is_correct %}✅ Правильно{% else %}❌ Неверно{% endif %} — {{ o.text }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if test_sessions %}
+<div class="card">
+  <h3 style="margin-top:0">Сессии по этому тесту</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Сотрудник</th><th>Статус</th><th>Балл</th><th>Ссылка</th><th></th></tr></thead>
+    <tbody>
+      {% for s in test_sessions %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.employee.fio }}</td>
+        <td><span class="badge badge-{{ s.status.value }}">{{ status_label(s.status.value) }}</span></td>
+        <td>{% if s.result %}{{ s.result.score }}%{% else %}—{% endif %}</td>
+        <td><a href="{{ base_url }}/test/{{ s.access_token }}" target="_blank">Открыть</a></td>
+        <td>{% if s.status.value == 'pending_review' %}<a href="/admin/review/{{ s.id }}" class="btn btn-sm btn-primary">Проверить</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

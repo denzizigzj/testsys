@@ -1,0 +1,58 @@
+{% extends "admin/layout.html" %}
+{% block title %}Назначить аудит — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+  <div><h1>Назначить аудит</h1><p>Выдайте сотруднику ссылку на прохождение теста</p></div>
+</div>
+
+{% if test_url %}
+<div class="alert alert-success">
+  <strong>Готово!</strong> Сессия #{{ session_id }} создана.<br>
+  Ссылка для сотрудника (можно отправить в Telegram):
+</div>
+<div class="link-box">{{ test_url }}</div>
+<p style="margin-top:12px"><a href="{{ test_url }}" target="_blank" class="btn btn-primary">Открыть тест</a></p>
+{% endif %}
+
+<div class="card">
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Telegram ID сотрудника *</label>
+        <input name="telegram_id" type="number" required placeholder="Узнать: @userinfobot" />
+      </div>
+      <div class="form-group">
+        <label>Тест *</label>
+        <select name="test_id" required>
+          {% for t in tests %}
+          <option value="{{ t.id }}" {% if request.query_params.get('test_id') == t.id|string %}selected{% endif %}>{{ t.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>ФИО</label><input name="fio" placeholder="Иванов Иван" /></div>
+      <div class="form-group">
+        <label>Подразделение</label>
+        {% if departments %}
+        <select name="department_id">
+          <option value="">— текстом —</option>
+          {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <input name="department" placeholder="Отдел продаж" />
+        {% endif %}
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Дедлайн</label>
+      <input type="datetime-local" name="deadline_at" />
+    </div>
+    <button type="submit" class="btn btn-primary">Создать сессию и получить ссылку</button>
+  </form>
+</div>
+
+<div class="alert alert-info">
+  💡 Сначала создайте тест в меню <a href="/admin/tests/new"><strong>➕ Создать свой тест</strong></a>, затем назначьте его здесь.
+</div>
+{% endblock %}

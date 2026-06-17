@@ -1,0 +1,62 @@
+{% extends "admin/layout.html" %}
+{% block title %}Обзор — AuditTest{% endblock %}
+{% block admin_content %}
+<div class="page-header">
+  <div>
+    <h1>Обзор</h1>
+    <p>Платформа проверки знаний для любой организации</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="/admin/tests/new" class="btn btn-primary">➕ Создать тест</a>
+    <a href="/admin/review" class="btn btn-secondary">✅ Проверка ответов{% if stats.pending_review %} ({{ stats.pending_review }}){% endif %}</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="label">Тестов</div><div class="value">{{ stats.total_tests }}</div></div>
+  <div class="stat-card"><div class="label">Сотрудников</div><div class="value">{{ stats.total_employees }}</div></div>
+  <div class="stat-card"><div class="label">На проверке</div><div class="value">{{ stats.pending_review }}</div></div>
+  <div class="stat-card"><div class="label">% сдачи</div><div class="value">{{ stats.pass_rate }}%</div></div>
+</div>
+
+{% if pending_sessions %}
+<div class="card">
+  <h3 style="margin-top:0">⏳ Ожидают проверки администратора</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Сотрудник</th><th>Тест</th><th></th></tr></thead>
+    <tbody>
+      {% for s in pending_sessions %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.employee.fio }}</td>
+        <td>{{ s.test.title }}</td>
+        <td><a href="/admin/review/{{ s.id }}" class="btn btn-primary btn-sm">Проверить</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 style="margin-top:0">Последние сессии</h3>
+  {% if sessions %}
+  <table>
+    <thead><tr><th>ID</th><th>Сотрудник</th><th>Тест</th><th>Статус</th><th>Результат</th></tr></thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.employee.fio }}</td>
+        <td><a href="/admin/tests/{{ s.test.id }}">{{ s.test.title }}</a></td>
+        <td><span class="badge badge-{{ s.status.value }}">{{ status_label(s.status.value) }}</span></td>
+        <td>{% if s.result %}<span class="badge {% if s.result.passed %}badge-pass{% else %}badge-fail{% endif %}">{{ s.result.score }}%</span>{% elif s.status.value == 'pending_review' %}<a href="/admin/review/{{ s.id }}">Проверить</a>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center;color:var(--muted)">Сессий пока нет.</p>
+  {% endif %}
+</div>
+{% endblock %}
